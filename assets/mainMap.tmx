@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.1-8-g449813058" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="1">
+ <tileset firstgid="1" source="tileset.tsx"/>
+ <tileset firstgid="193" source="objects.tsx"/>
+ <layer id="1" name="ground" width="30" height="20">
+  <data encoding="base64" compression="zlib">
+   eJztwTEBAAAAwqD1T20JT6AAAHgaCWAAAQ==
+  </data>
+ </layer>
+ <layer id="2" name="background" width="30" height="20">
+  <data encoding="base64" compression="zlib">
+   eJztwTEBAAAAwqD1T20JT6AAAHgaCWAAAQ==
+  </data>
+ </layer>
+ <layer id="3" name="foreground" width="30" height="20">
+  <data encoding="base64" compression="zlib">
+   eJzjY2Bg4BvFgwLbDwI34MOHyXAvsh5GIGZCwsx0CgNeIBZEwvw0DidOMuw9SAf/HqKxvyWBWAoJS9PYvuGG0fMXpfqO4tFDbD4b7GUSMkbOQ8cGgXsoxUcGaRzgS1e0xIMtHIjBAJOJKgg=
+  </data>
+ </layer>
+</map>
