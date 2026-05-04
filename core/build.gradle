@@ -7,7 +7,9 @@ dependencies {
   api "com.badlogicgames.gdx:gdx-box2d:$gdxVersion"
   api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
-
+  implementation 'com.github.tommyettinger:freetypist:2.2.16.0'
+  implementation 'com.github.raeleus.stripe:stripe:2.0.0:sources'
+  implementation 'com.github.raeleus.TenPatch:tenpatch:5.2.3'
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
   }

@@ -6,6 +6,7 @@ import com.badlogic.gdx.audio.Sound;
 import io.github.ldev22.Main;
 import io.github.ldev22.asset.AssetService;
 import io.github.ldev22.asset.AtlasAsset;
+import io.github.ldev22.asset.SkinAsset;
 import io.github.ldev22.asset.SoundAsset;
 
 public class LoadingScreen extends ScreenAdapter {
@@ -26,6 +27,7 @@ public class LoadingScreen extends ScreenAdapter {
         for(SoundAsset sound : SoundAsset.values()){
             assetService.queue(sound);
         }
+        assetService.queue(SkinAsset.DEFAULT);
     }
 
     @Override
@@ -35,11 +37,12 @@ public class LoadingScreen extends ScreenAdapter {
             createScreen();
             this.game.removeScreen(this);
             this.dispose();
-            this.game.setScreen(GameScreen.class);
+            this.game.setScreen(MainMenuScreen.class);
         }
     }
 
     private void createScreen() {
+        this.game.addScreen(new MainMenuScreen(this.game));
         this.game.addScreen(new GameScreen(this.game));
     }
 }

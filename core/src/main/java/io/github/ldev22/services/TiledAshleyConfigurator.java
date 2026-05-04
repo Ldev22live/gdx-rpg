@@ -8,15 +8,21 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.FileTextureData;
+import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.*;
+import com.badlogic.gdx.utils.GdxRuntimeException;
+
 import io.github.ldev22.Main;
 import io.github.ldev22.asset.AssetService;
 import io.github.ldev22.asset.AtlasAsset;
+import io.github.ldev22.asset.SoundAsset;
 import io.github.ldev22.component.*;
 import io.github.ldev22.component.Transform;
 
@@ -27,10 +33,14 @@ public class TiledAshleyConfigurator {
     private static final Vector2  DEFAULT_PHYSICS_SCALING = new Vector2(1f, 1f);
 
     private final World physicsWorld;
+    private final Vector2 tmpVector;
+    private final MapObjects tmpMapObjects;
     public TiledAshleyConfigurator(Engine engine, AssetService assetService, World physicsWorld) {
         this.engine = engine;
         this.assetService = assetService;
         this.physicsWorld = physicsWorld;
+        tmpVector = new Vector2();
+        this.tmpMapObjects = new MapObjects();
     }
 
     public void onLoadObject(TiledMapTileMapObject tileMapObject){
@@ -56,10 +66,34 @@ public class TiledAshleyConfigurator {
         addEntityAnimation(tile, entity);
         addEntityPhysic(tile.getObjects(), bodyType, Vector2.Zero, entity);
         addEntityCamerFollow(tileMapObject, entity);
+        addEntityAttack(tile, entity);
+        addEntityPlayer(tileMapObject, entity);
         entity.add(new Facing(Facing.FacingDirection.DOWN));
         entity.add(new Fsm(entity));
+        entity.add(new Tiled(tileMapObject));
         //add components to entity
         this.engine.addEntity(entity);
+    }
+
+    private void addEntityPlayer(TiledMapTileMapObject tileMapObject, Entity entity) {
+        if("Player".equals(tileMapObject.getName())){
+            entity.add(new Player());
+        }
+    }
+
+    private void addEntityAttack(TiledMapTile tile, Entity entity) {
+        float damage = tile.getProperties().get("damage", 0f, Float.class);
+        if(damage == 0f) return;
+
+        float damageDelay = tile.getProperties().get("damageDelay", 0f, Float.class);
+        String soundAsst = tile.getProperties().get("attackSound", "", String.class);
+
+        SoundAsset soundAsset = null;
+        if(!soundAsst.isEmpty()){
+            soundAsset = SoundAsset.valueOf(soundAsst);
+        }
+
+        entity.add(new Attack(damage, damageDelay, soundAsset));
     }
 
     private void addEntityCamerFollow(TiledMapTileMapObject tileMapObject, Entity entity) {
@@ -92,7 +126,7 @@ public class TiledAshleyConfigurator {
 
     private void addEntityAnimation(TiledMapTile tile, Entity entity) {
         String animationString = tile.getProperties().get("animation", "", String.class);
-        if(animationString.isBlank()) return;
+        if(animationString.isEmpty()) return;
         Animation2D.AnimationType animationType = Animation2D.AnimationType.valueOf(animationString);
         String atlasAssetStr = tile.getProperties().get("atlas", "OBJECTS", String.class);
         AtlasAsset atlasAsset = AtlasAsset.valueOf(atlasAssetStr);
@@ -170,5 +204,37 @@ public class TiledAshleyConfigurator {
         });
 
         return body;
+    }
+    private void addEntityPhysic(MapObject mapObject, BodyDef.BodyType bodyType, Vector2 relativeTo, Entity entity){
+        if(tmpMapObjects.getCount() > 0){
+            tmpMapObjects.remove(0);
+        }
+
+        tmpMapObjects.add(mapObject);
+        addEntityPhysic(tmpMapObjects, bodyType, relativeTo, entity);
+    }
+
+    public void onLoadTrigger(String triggerName, MapObject triggerMpObject) {
+        if(triggerMpObject instanceof RectangleMapObject){
+            RectangleMapObject rectMapObject = (RectangleMapObject) triggerMpObject;
+            Entity entity = this.engine.createEntity();
+            Rectangle rect = rectMapObject.getRectangle();
+            addEntityTransform(
+                rect.getX(), rect.getY(),0, rect.getWidth(), rect.getHeight(),
+                1f, 1f, entity
+            );
+            addEntityPhysic(
+                triggerMpObject,
+                BodyDef.BodyType.StaticBody,
+                tmpVector.set(rect.getX(), rect.getY()).scl(Main.UNIT_SCALE),
+                entity
+            );
+            entity.add(new Trigger(triggerName));
+            entity.add(new Tiled(rectMapObject));
+
+            this.engine.addEntity(entity);
+        }else{
+            throw new GdxRuntimeException("Unsupported trigger object type: " + triggerMpObject.getClass().getSimpleName());
+        }
     }
 }

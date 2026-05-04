@@ -6,11 +6,19 @@ import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.physics.box2d.Body;
+import com.badlogic.gdx.physics.box2d.Contact;
+import com.badlogic.gdx.physics.box2d.ContactImpulse;
+import com.badlogic.gdx.physics.box2d.ContactListener;
+import com.badlogic.gdx.physics.box2d.Fixture;
+import com.badlogic.gdx.physics.box2d.Manifold;
 import com.badlogic.gdx.physics.box2d.World;
 import io.github.ldev22.component.Physic;
+import io.github.ldev22.component.Player;
 import io.github.ldev22.component.Transform;
+import io.github.ldev22.component.Trigger;
 
-public class PhysicsSystem extends IteratingSystem implements EntityListener {
+public class PhysicsSystem extends IteratingSystem implements EntityListener, ContactListener {
     private final World world;
     private final float interval;
     private float accumulator;
@@ -19,6 +27,8 @@ public class PhysicsSystem extends IteratingSystem implements EntityListener {
         super(Family.all(Physic.class, Transform.class).get());
         this.world = world;
         this.interval = interval;
+        this.accumulator = 0f;
+        world.setContactListener(this);
     }
 
     @Override
@@ -55,7 +65,7 @@ public class PhysicsSystem extends IteratingSystem implements EntityListener {
                 physic.getPreviousPosition().set(physic.getBody().getPosition());
             }
         }
-        
+
         //collects the delta time and accumulates it
         //which is then used to determine how many times to step the physics world
         this.accumulator += deltaTime;
@@ -90,4 +100,62 @@ public class PhysicsSystem extends IteratingSystem implements EntityListener {
         // Empty - we handle entity processing in update() method
     }
 
+    //we don't add physics bodies to the methods below
+    //we only add the contact listener to the world
+    //so we can handle collisions
+    @Override
+    public void beginContact(Contact contact) {
+        Fixture fixtureA = contact.getFixtureA();
+        Body bodyA = fixtureA.getBody();
+        Object userDataA = bodyA.getUserData();
+
+        Fixture fixtureB = contact.getFixtureB();
+        Body bodyB = fixtureB.getBody();
+        Object userDataB = bodyB.getUserData();
+        Entity entityA = null;
+        Entity entityB = null;
+        if(!(userDataA instanceof Entity) || !(userDataB instanceof Entity)){
+            entityA = (Entity) userDataA;
+            entityB = (Entity) userDataB;
+            return;
+        }
+
+        if(entityA != null && entityB != null){
+            playerTriggerContact(entityA, fixtureA, entityB, fixtureB);
+        }
+    }
+
+    private void playerTriggerContact(Entity entityA, Fixture fixtureA, Entity entityB, Fixture fixtureB) {
+        Trigger trigger = Trigger.MAPPER.get(entityA);
+        boolean isPlayer = Player.MAPPER.get(entityB) != null && !fixtureB.isSensor();
+        if(trigger != null && isPlayer){
+            trigger.setTriggeringEntity(entityB);
+        }
+
+        trigger = Trigger.MAPPER.get(entityB);
+        isPlayer = Player.MAPPER.get(entityA) != null && !fixtureA.isSensor();
+        if(trigger != null && isPlayer){
+            trigger.setTriggeringEntity(entityA);
+        }
+    }
+
+    @Override
+    public void endContact(Contact contact) {
+    }
+
+    @Override
+    public void preSolve(Contact contact, Manifold oldManifold) {
+        //this method prepares collisions
+        //we can use it to modify the collision response
+        //for example, we can disable a collision
+        //or change the friction or restitution
+    }
+
+    @Override
+    public void postSolve(Contact contact, ContactImpulse impulse) {
+        //after the collision
+        //we can use it to modify the collision response
+        //for example, we can disable a collision
+        //or change the friction or restitution
+    }
 }

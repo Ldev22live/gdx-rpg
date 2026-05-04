@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import io.github.ldev22.asset.SoundAsset;
 import io.github.ldev22.audio.AudioService;
+import io.github.ldev22.component.Attack;
 import io.github.ldev22.component.Controller;
 import io.github.ldev22.component.Move;
 import io.github.ldev22.input.Command;
@@ -13,10 +14,8 @@ import static io.github.ldev22.input.Command.UP;
 
 public class ControllerSystem extends IteratingSystem {
 
-    private final AudioService audioService;
-    public ControllerSystem(AudioService audioService) {
+    public ControllerSystem() {
         super(Family.all(Controller.class).get());
-        this.audioService = audioService;
     }
 
     @Override
@@ -55,6 +54,10 @@ public class ControllerSystem extends IteratingSystem {
     }
 
     private void startEntityAttack(Entity entity) {
-        audioService.playSound(SoundAsset.SWORD_HIT);
+        Attack attack = Attack.MAPPER.get(entity);
+        if(attack != null && attack.canAttack()){
+            attack.startAttack();
+        }
+
     }
 }

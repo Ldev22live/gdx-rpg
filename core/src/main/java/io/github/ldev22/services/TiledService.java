@@ -2,6 +2,7 @@ package io.github.ldev22.services;
 
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
@@ -17,6 +18,7 @@ import io.github.ldev22.Main;
 import io.github.ldev22.asset.AssetService;
 import io.github.ldev22.asset.MapAsset;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class TiledService {
@@ -30,6 +32,8 @@ public class TiledService {
     private Consumer<TiledMap> mapChangeConsumer;
     private Consumer<TiledMapTileMapObject> loadObjectConsumer;
     private LoadTileConsumer loadTileConsumer;
+
+    private BiConsumer<String, MapObject> loadTriggerConsumer;
     public TiledService(AssetService assetService , World physicsWorld){
         this.assetService = assetService;
         this.mapChangeConsumer = null;
@@ -37,6 +41,7 @@ public class TiledService {
         this.currentMap = null;
         this.loadTileConsumer = null;
         this.physicsWorld = physicsWorld;
+        this.loadTriggerConsumer = null;
     }
     //this service is responsible for loading and managing tiled maps
     //from the Tiled editor
@@ -74,10 +79,31 @@ public class TiledService {
             }else if(layer instanceof TiledMapTileLayer){
                 TiledMapTileLayer tileLayer = (TiledMapTileLayer) layer;
                 loadTileLayer(tileLayer);
+            }else if("trigger".equals(layer.getName())){
+                loadTriggerLayer(layer);
             }
         }
 
         spawnMapBoundary(tiledMap);
+    }
+
+    private void loadTriggerLayer(MapLayer layer) {
+        if(loadTriggerConsumer == null) return;
+        for(MapObject mapObject : layer.getObjects()){
+            if(mapObject.getName() == null || mapObject.getName().isEmpty()){
+                throw new GdxRuntimeException("Trigger object must have a name");
+            }
+            if(mapObject instanceof RectangleMapObject){
+                RectangleMapObject rectMapobject = (RectangleMapObject) mapObject;
+                loadTriggerConsumer.accept(mapObject.getName(), rectMapobject);
+            }else{
+                throw new GdxRuntimeException("Unsupported trigger object type: " + mapObject.getClass().getSimpleName());
+            }
+        }
+    }
+
+    public void setLoadTriggerConsumer(BiConsumer<String, MapObject> loadTriggerConsumer) {
+        this.loadTriggerConsumer = loadTriggerConsumer;
     }
 
     private void spawnMapBoundary(TiledMap tiledMap) {
